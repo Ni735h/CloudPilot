@@ -1,0 +1,92 @@
+CLOUDPILOT — START / STOP GUIDE
+===============================
+
+FILES
+-----
+Keep cloudpilot_control.py in:
+C:\Projects\CloudPilot
+(inside Ubuntu this is /mnt/c/Projects/CloudPilot)
+
+FIRST-TIME SETUP
+----------------
+1. Open Windows PowerShell and run:
+       linux
+
+2. In Ubuntu, run:
+       cd /mnt/c/Projects/CloudPilot
+       source linux-venv/bin/activate
+
+3. Install Moto in this virtual environment (only once):
+       python -m pip install "moto[server]"
+
+4. Start everything:
+       python cloudpilot_control.py
+   Type:
+       on
+
+DAILY USE
+---------
+START everything:
+       python cloudpilot_control.py
+   Then type: on
+
+STOP everything:
+       python cloudpilot_control.py
+   Then type: off
+
+CHECK status:
+       python cloudpilot_control.py
+   Then type: status
+
+You can also pass the choice directly:
+       python cloudpilot_control.py on
+       python cloudpilot_control.py off
+       python cloudpilot_control.py status
+
+WHAT IT CONTROLS
+----------------
+ON:
+- Attempts to start Windows PostgreSQL service postgresql-x64-19.
+- Starts local Moto S3 simulator on 127.0.0.1:5000.
+- Starts Ubuntu cron, nginx, and cloudpilot systemd services.
+
+OFF:
+- Stops CloudPilot API, Nginx, and Cron.
+- Stops the Moto process started by this controller.
+- Attempts to stop Windows PostgreSQL service postgresql-x64-19.
+
+IMPORTANT NOTES
+---------------
+1. Run the script from Ubuntu/WSL, not Windows PowerShell.
+2. Use an Ubuntu terminal where linux-venv is activated.
+3. Windows PostgreSQL is a Windows service, not an Ubuntu service.
+   Starting/stopping it from WSL may require an elevated Windows session.
+   If the script reports a permissions warning, open Windows PowerShell
+   as Administrator and run:
+       Start-Service postgresql-x64-19
+   or:
+       Stop-Service postgresql-x64-19
+
+4. Moto must be installed in linux-venv. The script does not use sudo apt
+   to install Python packages.
+5. WSL must be running for Ubuntu services and Cron jobs to run.
+   A daily 2:00 AM Cron backup will not run if WSL is fully shut down.
+6. The controller does not run "wsl --shutdown". It cannot shut down its
+   own Ubuntu environment while it is still executing.
+7. The script does not display or read your .env secrets.
+8. If you use a separate Moto process that was not started by this script,
+   the controller will not kill it.
+
+TROUBLESHOOTING
+---------------
+If Moto fails to start, check:
+       python -m pip show moto
+       tail -n 50 ~/.cloudpilot/moto.log
+
+If the API is unhealthy, check:
+       sudo systemctl status cloudpilot --no-pager
+       sudo journalctl -u cloudpilot -n 50 --no-pager
+       curl http://localhost/health
+
+If PostgreSQL cannot be controlled, start it from Windows Services
+or an elevated Windows PowerShell window.
